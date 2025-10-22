@@ -3,12 +3,8 @@
 interface Data {
   time: string;
   packet_count: number;
+  rocket_id: number;
   altitude: number;
-  pressure: number;
-  temperature1: number;
-  temperature2: number;
-  voltage: number;
-  gnss_time: string;
   latitude: number;
   longitude: number;
   gps_altitude: number;
@@ -19,15 +15,8 @@ interface Data {
   gyro_x: number;
   gyro_y: number;
   gyro_z: number;
-  pitch: number;
-  roll: number;
-  yaw: number;
-  heading: number;
-  parachute: number;
   flight_state: number;
-  time_since_start: number;
 }
-
 interface Window {
   // expose in the `electron/preload/index.ts`
   // ipcRenderer: import('electron').IpcRenderer
@@ -47,11 +36,6 @@ interface Window {
     getStream: (port: string) => Promise<void>;
     closeStream: () => void;
     getData: () => Data[];
-    getPosition: () => {
-      x: number;
-      y: number;
-      z: number;
-    };
     showSavedFile: (path: string) => void;
   };
 }

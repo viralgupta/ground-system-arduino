@@ -6,12 +6,8 @@ import excelJS from 'exceljs';
 interface Data {
   time: string;
   packet_count: number;
+  rocket_id: number;
   altitude: number;
-  pressure: number;
-  temperature1: number;
-  temperature2: number;
-  voltage: number;
-  gnss_time: string;
   latitude: number;
   longitude: number;
   gps_altitude: number;
@@ -22,38 +18,11 @@ interface Data {
   gyro_x: number;
   gyro_y: number;
   gyro_z: number;
-  pitch: number;
-  roll: number;
-  yaw: number;
-  heading: number;
-  parachute: number;
   flight_state: number;
-  time_since_start: number;
 }
 
 let serialport: SerialPort;
 let data: Data[] = [];
-let position: {
-  x: number;
-  y: number;
-  z: number;
-} = { x: 0, y: 0, z: 0 };
-
-function mapValueToRange(
-  value: number,
-  oldMin: number,
-  oldMax: number,
-  newMin: number,
-  newMax: number
-) {
-  const oldValueRange = oldMax - oldMin;
-  const newValueRange = newMax - newMin;
-
-  const normalizedValue = (value - oldMin) / oldValueRange;
-  const newValue = normalizedValue * newValueRange + newMin;
-
-  return newValue;
-}
 
 const getPorts = async () => {
   const ports = await SerialPort.list()
@@ -83,29 +52,19 @@ const saveData = async () => {
   worksheet.columns = [
       { header: "Time Stamp", key: "time", width: 25 },
       { header: "Packet Count", key: "packet_count", width: 15 },
-      { header: "Altitude", key: "altitude", width: 15 },
-      { header: "Pressure", key: "pressure", width: 15 },
-      { header: "Temprature 1", key: "temperature1", width: 15 },
-      { header: "Temprature 2", key: "temperature2", width: 15 },
-      { header: "Voltage", key: "voltage", width: 15 },
-      { header: "GPS Time", key: "gnss_time", width: 15 },
+      { header: "Rocket ID", key: "rocket_id", width: 15 },
+      { header: "Altitude (m)", key: "altitude", width: 15 },
       { header: "Latitude", key: "latitude", width: 15 },
       { header: "Longitude", key: "longitude", width: 15 },
-      { header: "GPS Altitude", key: "gps_altitude", width: 15 },
-      { header: "Sats", key: "sats", width: 15 },
-      { header: "Acceleration-X", key: "acceleration_x", width: 15 },
-      { header: "Acceleration-Y", key: "acceleration_y", width: 15 },
-      { header: "Acceleration-Z", key: "acceleration_z", width: 15 },
-      { header: "Gyro-X", key: "gyro_x", width: 15 },
-      { header: "Gyro-Y", key: "gyro_y", width: 15 },
-      { header: "Gyro-Z", key: "gyro_z", width: 15 },
-      { header: "Pitch", key: "pitch", width: 15 },
-      { header: "Roll", key: "roll", width: 15 },
-      { header: "Yaw", key: "yaw", width: 15 },
-      { header: "Heading", key: "heading", width: 15 },
-      { header: "Parachute", key: "parachute", width: 15 },
+      { header: "GPS Altitude (m)", key: "gps_altitude", width: 15 },
+      { header: "Satellites", key: "sats", width: 15 },
+      { header: "Acceleration-X (m/s²)", key: "acceleration_x", width: 15 },
+      { header: "Acceleration-Y (m/s²)", key: "acceleration_y", width: 15 },
+      { header: "Acceleration-Z (m/s²)", key: "acceleration_z", width: 15 },
+      { header: "Gyro-X (rad/s)", key: "gyro_x", width: 15 },
+      { header: "Gyro-Y (rad/s)", key: "gyro_y", width: 15 },
+      { header: "Gyro-Z (rad/s)", key: "gyro_z", width: 15 },
       { header: "Flight State", key: "flight_state", width: 15 },
-      { header: "Time Since Start", key: "time_since_start", width: 15 },
   ];
 
   data.forEach((data) => {
@@ -132,73 +91,127 @@ const getStream = async (port: string) => {
             });
 
             const parser = serialport.pipe(new ReadlineParser({ delimiter: '\r\n' }));
+            
+            // Variables to track multi-line telemetry data
+            let isCollectingData = false;
+            let currentTelemetry: Record<string, string | number> = {};
+            
+            parser.on('data', (line) => {
+              // Check for start line
+              if (line.trim().startsWith('====== Telemetry Received ======')) {
+                isCollectingData = true;
+                currentTelemetry = {}; // Reset current data
+                return;
+              }
+              
+              // Check for end line
+              if (line.trim().startsWith('=================================')) {
+                isCollectingData = false;
+                
+                // Process the collected data only if we have the required fields
+                if (Object.keys(currentTelemetry).length > 0) {
+                  const timestamp = new Date().toLocaleTimeString();
+                  
+                  // Extract values with default values if not present
+                  const packetCount = currentTelemetry.packetCounter || 0;
+                  const rocketId = currentTelemetry.rocketId || 0;
+                  const altitude = currentTelemetry.altitude || 0;
+                  const latitude = currentTelemetry.latitude || 0;
+                  const longitude = currentTelemetry.longitude || 0;
+                  const gpsAltitude = currentTelemetry.gpsAltitude || 0;
+                  const satellites = currentTelemetry.satellites || 0;
+                  const gyroX = currentTelemetry.gyroX || 0;
+                  const gyroY = currentTelemetry.gyroY || 0;
+                  const gyroZ = currentTelemetry.gyroZ || 0;
+                  const accelX = currentTelemetry.accelX || 0;
+                  const accelY = currentTelemetry.accelY || 0;
+                  const accelZ = currentTelemetry.accelZ || 0;
+                  const flightState = currentTelemetry.flightState || 0;
+                  
+                  // Create a data object compatible with the existing structure
+                  const newData = {
+                    time: timestamp,
+                    packet_count: Number(packetCount),
+                    rocket_id: Number(rocketId),
+                    altitude: Number(altitude),
+                    latitude: Number(latitude),
+                    longitude: Number(longitude),
+                    gps_altitude: Number(gpsAltitude),
+                    sats: Number(satellites),
+                    acceleration_x: Number(accelX),
+                    acceleration_y: Number(accelY),
+                    acceleration_z: Number(accelZ),
+                    gyro_x: Number(gyroX),
+                    gyro_y: Number(gyroY),
+                    gyro_z: Number(gyroZ),
+                    flight_state: Number(flightState),
+                  };
 
-            parser.on('data', (datas) => {
-              const regex = /<([\d.: -]+)>/g;
-              const matches = [...datas.matchAll(regex)];
-              const values = matches.map((match) => match[1]);
-              if (
-                values &&
-                values[0] &&
-                values[1] &&
-                values[2] &&
-                values[3] &&
-                values[4] &&
-                values[5] &&
-                values[6] &&
-                values[7] &&
-                values[8] &&
-                values[9] &&
-                values[10] &&
-                values[11] &&
-                values[12] &&
-                values[13] &&
-                values[14] &&
-                values[15] &&
-                values[16] &&
-                values[17] &&
-                values[18] &&
-                values[19] &&
-                values[20] &&
-                values[21] &&
-                values[22] &&
-                values[23] &&
-                values[24]
-              ) {
-                const newData = {
-                  time: values[0],
-                  packet_count: parseInt(values[1]),
-                  altitude: parseFloat(values[2]),
-                  pressure: parseFloat(values[3]),
-                  temperature1: parseFloat(values[4]),
-                  temperature2: parseFloat(values[5]),
-                  voltage: parseFloat(values[6]),
-                  gnss_time: values[7],
-                  latitude: parseFloat(values[8]),
-                  longitude: parseFloat(values[9]),
-                  gps_altitude: parseFloat(values[10]),
-                  sats: parseInt(values[11]),
-                  acceleration_x: parseFloat(values[12]),
-                  acceleration_y: parseFloat(values[13]),
-                  acceleration_z: parseFloat(values[14]),
-                  gyro_x: parseFloat(values[15]),
-                  gyro_y: parseFloat(values[16]),
-                  gyro_z: parseFloat(values[17]),
-                  pitch: parseFloat(values[18]),
-                  roll: parseFloat(values[19]),
-                  yaw: parseFloat(values[20]),
-                  heading: parseFloat(values[21]),
-                  parachute: parseInt(values[22]),
-                  flight_state: parseInt(values[23]),
-                  time_since_start: parseFloat(values[24]),
-                };
-                data = [...data, newData];
-                position = {
-                  x: mapValueToRange(values[18], 0, 360, -180, 180),
-                  y: mapValueToRange(values[21], 0, 360, -180, 180),
-                  z: mapValueToRange(values[19], 0, 360, -180, 180),
+                  data = [...data, newData];
+                  
+                  window.postMessage("fetch-data", "*");
                 }
-                window.postMessage("fetch-data", "*");
+                return;
+              }
+              
+              // Process data lines when in collection mode
+              if (isCollectingData) {
+                // Parse different data lines
+                if (line.includes('PacketCounter:')) {
+                  const match = line.match(/PacketCounter:\s*(\d+)/);
+                  if (match) {
+                    currentTelemetry.packetCounter = parseInt(match[1]);
+                  }
+                } else if (line.includes('Rocket ID:')) {
+                  const match = line.match(/Rocket ID:\s*(\d+)/);
+                  if (match) {
+                    currentTelemetry.rocketId = parseInt(match[1]);
+                  }
+                } else if (line.includes('AGL (m):')) {
+                  const match = line.match(/AGL \(m\):\s*([\d.-]+)/);
+                  if (match) {
+                    currentTelemetry.altitude = parseFloat(match[1]);
+                  }
+                } else if (line.includes('GPS Lat (raw int32):')) {
+                  const match = line.match(/GPS Lat \(raw int32\):\s*([\d.-]+)/);
+                  if (match) {
+                    currentTelemetry.latitude = parseFloat(match[1]);
+                  }
+                } else if (line.includes('GPS Lon (raw int32):')) {
+                  const match = line.match(/GPS Lon \(raw int32\):\s*([\d.-]+)/);
+                  if (match) {
+                    currentTelemetry.longitude = parseFloat(match[1]);
+                  }
+                } else if (line.includes('GPS Alt (raw int32 mm?):')) {
+                  const match = line.match(/GPS Alt \(raw int32 mm\?\):\s*([\d.-]+)/);
+                  if (match) {
+                    currentTelemetry.gpsAltitude = parseFloat(match[1]) / 1000; // Convert mm to meters
+                  }
+                } else if (line.includes('Satellites:')) {
+                  const match = line.match(/Satellites:\s*(\d+)/);
+                  if (match) {
+                    currentTelemetry.satellites = parseInt(match[1]);
+                  }
+                } else if (line.includes('Gyro (rad/s?):')) {
+                  const match = line.match(/Gyro \(rad\/s\?\):\s*([\d.-]+),\s*([\d.-]+),\s*([\d.-]+)/);
+                  if (match) {
+                    currentTelemetry.gyroX = parseFloat(match[1]);
+                    currentTelemetry.gyroY = parseFloat(match[2]);
+                    currentTelemetry.gyroZ = parseFloat(match[3]);
+                  }
+                } else if (line.includes('Accel (m/s^2):')) {
+                  const match = line.match(/Accel \(m\/s\^2\):\s*([\d.-]+),\s*([\d.-]+),\s*([\d.-]+)/);
+                  if (match) {
+                    currentTelemetry.accelX = parseFloat(match[1]);
+                    currentTelemetry.accelY = parseFloat(match[2]);
+                    currentTelemetry.accelZ = parseFloat(match[3]);
+                  }
+                } else if (line.includes('Flight State:')) {
+                  const match = line.match(/Flight State:\s*(\d+)/);
+                  if (match) {
+                    currentTelemetry.flightState = parseInt(match[1]);
+                  }
+                }
               }
             });
 
@@ -229,10 +242,6 @@ const getData = () => {
   return data;
 }
 
-const getPosition = () => {
-  return position;
-}
-
 const showSavedFile = (path: string) => {
   ipcRenderer.send("shell:showInFolder", path);
 }
@@ -251,7 +260,6 @@ contextBridge.exposeInMainWorld("backend", {
   getStream,
   closeStream,
   getData,
-  getPosition,
   showSavedFile
 })
 
