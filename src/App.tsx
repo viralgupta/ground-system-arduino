@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 import Chart from "@/components/Chart";
-import Model from "@/components/3dView.js";
-import MultiChart from "@/components/MultiChart";
 import {
   Dialog,
   DialogContent,
@@ -12,7 +10,6 @@ import {
 import {
   Table,
   TableBody,
-  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -23,7 +20,6 @@ import { Input } from "@/components/ui/input";
 import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
 import TrailMap from "./components/Map";
-import { LatLngLiteral } from "leaflet";
 
 function App() {
   const [connected, setConnected] = useState(false);
