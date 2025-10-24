@@ -242,6 +242,10 @@ const getData = () => {
   return data;
 }
 
+const flushData = () => {
+  data = [];
+}
+
 const showSavedFile = (path: string) => {
   ipcRenderer.send("shell:showInFolder", path);
 }
@@ -258,6 +262,7 @@ contextBridge.exposeInMainWorld("backend", {
   writePort,
   saveData,
   getStream,
+  flushData,
   closeStream,
   getData,
   showSavedFile
