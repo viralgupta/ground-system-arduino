@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
-import TrailMap from "./components/Map";
+import TrailMap, { LaunchPadLatLong } from "./components/Map";
 
 function App() {
   const [connected, setConnected] = useState(false);
@@ -33,8 +33,8 @@ function App() {
       packet_count: 0,
       rocket_id: 0,
       altitude: 0,
-      latitude: 0,
-      longitude: 0,
+      latitude: LaunchPadLatLong.lat,
+      longitude: LaunchPadLatLong.lng,
       gps_altitude: 0,
       sats: 0,
       acceleration_x: 0,
@@ -143,7 +143,7 @@ function App() {
           )}
           <select
             id="ports"
-            className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
+            className="bg-gray-50 border border-gray-300 text-gray-900 mr-2 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
           >
             <option value="">Select Port</option>
             {ports.map((port) => (
@@ -152,10 +152,27 @@ function App() {
               </option>
             ))}
           </select>
+            <button
+            onClick={() => {
+              window.backend.flushData();
+              setData([]);
+            }}
+            disabled={!connected}
+            className="bg-gray-500 text-base p-2 rounded-md me-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-200 cursor-pointer"
+            >
+            Flush&nbsp;Data
+            </button>
+            <button
+            onClick={window.backend.closeStream}
+            disabled={!connected}
+            className="bg-red-600 text-base p-2 rounded-md mr-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-red-300 cursor-pointer"
+            >
+            Close&nbsp;Stream
+            </button>
           <button
             onClick={exportData}
             disabled={!canexport}
-            className="bg-green-600 text-base p-2 rounded-md mx-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-green-300 cursor-pointer"
+            className="bg-green-600 text-base p-2 rounded-md mr-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-green-300 cursor-pointer"
           >
             Export
           </button>
@@ -166,7 +183,7 @@ function App() {
             >
               Write&nbsp;Data
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="z-[1001]">
               <DialogHeader className="font-bold">
                 Write data to {port}
               </DialogHeader>

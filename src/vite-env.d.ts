@@ -34,6 +34,7 @@ interface Window {
       path: string;
     }>;
     getStream: (port: string) => Promise<void>;
+    flushData: () => void;
     closeStream: () => void;
     getData: () => Data[];
     showSavedFile: (path: string) => void;

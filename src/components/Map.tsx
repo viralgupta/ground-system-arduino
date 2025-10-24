@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
-import { LatLngExpression } from "leaflet";
-import PinLogo from 'pin.png'
+import { LatLngLiteral } from "leaflet";
+import PinLogo from "pin.png";
 import {
   MapContainer,
   Marker,
@@ -13,8 +13,10 @@ import {
 type props = {
   name: string;
   className?: string;
-  data: LatLngExpression[];
+  data: LatLngLiteral[];
 };
+
+export const LaunchPadLatLong: LatLngLiteral = { lat: 26.719936, lng: 84.30434 };
 
 const TrailMap = ({ name, className, data = [] }: props) => {
   return (
@@ -26,12 +28,12 @@ const TrailMap = ({ name, className, data = [] }: props) => {
     >
       <div
         className="flex justify-between absolute top-2 left-2"
-        style={{ zIndex: 1000 }}
+        style={{ zIndex: 401 }}
       >
         <span className="text-white font-bold font-mono">{name}</span>
       </div>
       <MapContainer
-        center={[26.719936, 84.30434]}
+        center={LaunchPadLatLong}
         zoom={15}
         maxZoom={18}
         style={{ height: "100%" }}
@@ -44,15 +46,10 @@ const TrailMap = ({ name, className, data = [] }: props) => {
           subdomains={["mt0", "mt1", "mt2", "mt3"]}
         />
         <ZoomControl position="bottomright" />
-        <Marker
-          position={{
-            lat: 26.719936,
-            lng: 84.30434,
-          }}
-        />
-        <Polyline positions={data} color="blue">
-          <Popup>{data.slice(-1)[0].toString()}</Popup>
-        </Polyline>
+        <Marker position={data.slice(-1)[0] ?? LaunchPadLatLong}>
+          <Popup>{`Lat: ${data.slice(-1)[0]?.lat ?? LaunchPadLatLong.lat} Lng: ${data.slice(-1)[0]?.lng ?? LaunchPadLatLong.lng}`}</Popup>
+        </Marker>
+        <Polyline positions={data} color="red" />
       </MapContainer>
     </div>
   );
