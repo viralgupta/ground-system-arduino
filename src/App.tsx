@@ -240,7 +240,7 @@ function App() {
               </TableRow>
             </TableHeader>
             <TableBody className="text-white text-center">
-              {data.slice(-10).map((data, index) => (
+              {data.slice(-10).reverse().map((data, index) => (
                 <TableRow key={index}>
                   <TableCell>{data.time}</TableCell>
                   <TableCell>{data.packet_count}</TableCell>
